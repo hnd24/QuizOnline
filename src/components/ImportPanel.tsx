@@ -1,10 +1,11 @@
 import clsx from 'clsx'
-import { ClipboardPaste, FileUp, TriangleAlert, Upload, XCircle } from 'lucide-react'
+import { ClipboardPaste, Download, TriangleAlert, Upload, XCircle } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 import { parseQuizText, type ParseIssue } from '../lib/parseQuiz'
-import { addQuiz, copyText } from '../lib/quizzes'
-import { Button, Card } from './ui'
+import { addQuiz, copyText, downloadTemplate } from '../lib/quizzes'
+import type { StoredQuiz } from '../types'
+import { Button } from './ui'
 import { useToast } from './Toast'
 
 interface Report {
@@ -13,7 +14,11 @@ interface Report {
   warnings: ParseIssue[]
 }
 
-export default function ImportPanel({ onImported }: { onImported: () => void }) {
+/**
+ * The home page's single primary action: drop / pick a quiz JSON file.
+ * Secondary actions: paste JSON, download the template for the AI.
+ */
+export default function ImportPanel({ onImported }: { onImported: (added: StoredQuiz[]) => void }) {
   const { t, tx } = useI18n()
   const toast = useToast()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -24,40 +29,43 @@ export default function ImportPanel({ onImported }: { onImported: () => void }) 
 
   const issueText = (i: ParseIssue) => tx(`parse.${i.code}`, { ...i.params, q: i.q ?? '' })
 
-  async function importText(text: string, source: string): Promise<boolean> {
+  async function importText(text: string, source: string): Promise<StoredQuiz | null> {
     const r = parseQuizText(text)
     if (r.quiz) {
-      await addQuiz(r.quiz)
+      const stored = await addQuiz(r.quiz)
       toast(t('import.success', { title: r.quiz.title, n: r.quiz.questions.length }))
       if (r.warnings.length) setReports((s) => [...s, { source, errors: [], warnings: r.warnings }])
-      return true
+      return stored
     }
     setReports((s) => [...s, { source, errors: r.errors, warnings: r.warnings }])
-    return false
+    return null
   }
 
   async function handleFiles(files: FileList | File[]) {
     setReports([])
-    let any = false
+    const added: StoredQuiz[] = []
     for (const f of Array.from(files)) {
-      const text = await f.text()
-      if (await importText(text, f.name)) any = true
+      const s = await importText(await f.text(), f.name)
+      if (s) added.push(s)
     }
-    if (any) onImported()
+    if (added.length) onImported(added)
   }
 
   async function handlePaste() {
     setReports([])
-    if (await importText(pasted, t('import.paste'))) {
+    const s = await importText(pasted, t('import.paste'))
+    if (s) {
       setPasted('')
       setShowPaste(false)
-      onImported()
+      onImported([s])
     }
   }
 
   return (
-    <Card className="p-4 sm:p-5">
-      <div
+    <div>
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
         onDragOver={(e) => {
           e.preventDefault()
           setDragging(true)
@@ -69,47 +77,53 @@ export default function ImportPanel({ onImported }: { onImported: () => void }) 
           if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files)
         }}
         className={clsx(
-          'flex flex-col items-center gap-3 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors sm:py-8',
-          dragging ? 'border-primary bg-primary-soft' : 'border-border-strong',
+          'group flex w-full flex-col items-center gap-3 rounded-3xl border-2 border-dashed px-5 py-10 text-center transition-colors sm:py-14',
+          dragging
+            ? 'border-primary bg-primary-soft'
+            : 'border-border-strong bg-surface hover:border-primary hover:bg-primary-soft/40',
         )}
       >
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-          <Upload size={24} />
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-fg shadow-sm transition-transform group-hover:-translate-y-0.5">
+          <Upload size={26} />
         </span>
-        <p className="hidden font-medium sm:block">{t('import.drop')}</p>
-        <p className="hidden text-sm text-subtle sm:block">{t('import.or')}</p>
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button variant="primary" onClick={() => inputRef.current?.click()}>
-            <FileUp size={18} />
-            {t('import.choose')}
-          </Button>
-          <Button onClick={() => setShowPaste((v) => !v)} aria-expanded={showPaste}>
-            <ClipboardPaste size={18} />
-            {t('import.paste')}
-          </Button>
-        </div>
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".json,application/json,text/plain"
-          multiple
-          hidden
-          onChange={(e) => {
-            if (e.target.files?.length) handleFiles(e.target.files)
-            e.target.value = ''
-          }}
-        />
+        <span className="text-lg font-semibold">{t('import.dropTitle')}</span>
+        <span className="max-w-sm text-sm text-muted">{t('import.dropHint')}</span>
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".json,application/json,text/plain"
+        multiple
+        hidden
+        onChange={(e) => {
+          if (e.target.files?.length) handleFiles(e.target.files)
+          e.target.value = ''
+        }}
+      />
+
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+        <Button variant="ghost" size="sm" onClick={downloadTemplate}>
+          <Download size={16} />
+          {t('import.template')}
+        </Button>
+        <span className="h-4 w-px bg-border max-[359px]:hidden" aria-hidden />
+        <Button variant="ghost" size="sm" onClick={() => setShowPaste((v) => !v)} aria-expanded={showPaste}>
+          <ClipboardPaste size={16} />
+          {t('import.paste')}
+        </Button>
       </div>
+      <p className="mt-1 text-center text-xs text-subtle">{t('import.templateHint')}</p>
 
       {showPaste && (
-        <div className="animate-fade-in mt-4 space-y-3">
+        <div className="animate-fade-in mt-4 space-y-3 text-left">
           <textarea
             value={pasted}
             onChange={(e) => setPasted(e.target.value)}
             placeholder={t('import.pastePlaceholder')}
+            aria-label={t('import.paste')}
             rows={8}
             spellCheck={false}
-            className="w-full resize-y rounded-xl border border-border-strong bg-surface-2 p-3 font-mono text-sm outline-none focus:border-primary"
+            className="w-full resize-y rounded-2xl border border-border-strong bg-surface p-3 font-mono text-sm outline-none focus:border-primary"
           />
           <div className="flex justify-end">
             <Button variant="primary" disabled={!pasted.trim()} onClick={handlePaste}>
@@ -122,19 +136,20 @@ export default function ImportPanel({ onImported }: { onImported: () => void }) 
       {reports.map((r, idx) => (
         <div
           key={idx}
+          role={r.errors.length ? 'alert' : undefined}
           className={clsx(
-            'animate-fade-in mt-4 rounded-xl border p-4 text-sm',
+            'animate-fade-in mt-4 rounded-2xl border p-4 text-left text-sm',
             r.errors.length ? 'border-danger-border bg-danger-soft' : 'border-warning-border bg-warning-soft',
           )}
         >
           {r.errors.length > 0 ? (
             <>
-              <p className="flex items-center gap-2 font-semibold text-danger">
-                <XCircle size={18} />
+              <p className="flex items-start gap-2 font-semibold break-all text-danger">
+                <XCircle size={18} className="mt-px shrink-0" />
                 {t('import.failed', { file: r.source })}
               </p>
               <p className="mt-1 text-fg">{t('import.errorsTitle')}</p>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-fg">
+              <ul className="mt-2 list-disc space-y-1 pl-5 break-words text-fg">
                 {r.errors.map((e, i) => (
                   <li key={i}>{issueText(e)}</li>
                 ))}
@@ -154,11 +169,11 @@ export default function ImportPanel({ onImported }: { onImported: () => void }) 
             </>
           ) : (
             <details>
-              <summary className="flex cursor-pointer items-center gap-2 font-semibold text-warning">
-                <TriangleAlert size={18} />
+              <summary className="flex cursor-pointer items-start gap-2 font-semibold break-all text-warning">
+                <TriangleAlert size={18} className="mt-px shrink-0" />
                 {r.source}: {t('import.warnings', { n: r.warnings.length })}
               </summary>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-fg">
+              <ul className="mt-2 list-disc space-y-1 pl-5 break-words text-fg">
                 {r.warnings.map((w, i) => (
                   <li key={i}>{issueText(w)}</li>
                 ))}
@@ -167,6 +182,6 @@ export default function ImportPanel({ onImported }: { onImported: () => void }) 
           )}
         </div>
       ))}
-    </Card>
+    </div>
   )
 }

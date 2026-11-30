@@ -66,22 +66,27 @@ function toBool(v: unknown): boolean | undefined {
   return undefined
 }
 
-/** Strips BOM / markdown code fences / surrounding prose and parses JSON. */
+/** Parses JSON, tolerating a BOM, a markdown code fence or prose around it. */
 export function extractJson(text: string): unknown {
-  let s = text.replace(/^﻿/, '').trim()
-  const fence = s.match(/```(?:json|JSON)?\s*([\s\S]*?)```/)
-  if (fence) s = fence[1].trim()
+  const s = text.replace(/^\uFEFF/, '').trim()
+  // 1) the text itself is valid JSON (it may legitimately contain ``` inside strings)
   try {
     return JSON.parse(s)
   } catch (e) {
-    // fall back to the outermost {...} or [...] block
+    const candidates: string[] = []
+    // 2) a ```json … ``` block — take the outermost fence pair
+    const open = s.search(/```[a-zA-Z]*\s*[[{]/)
+    const close = s.lastIndexOf('```')
+    if (open >= 0 && close > open) candidates.push(s.slice(s.indexOf('\n', open) + 1 || open + 3, close))
+    // 3) the outermost {...} or [...] block
     const first = s.search(/[[{]/)
     const last = Math.max(s.lastIndexOf('}'), s.lastIndexOf(']'))
-    if (first >= 0 && last > first) {
+    if (first >= 0 && last > first) candidates.push(s.slice(first, last + 1))
+    for (const c of candidates) {
       try {
-        return JSON.parse(s.slice(first, last + 1))
+        return JSON.parse(c.trim())
       } catch {
-        /* report the original error */
+        /* try next */
       }
     }
     throw e

@@ -35,8 +35,6 @@ export interface Quiz {
 export interface StoredQuiz {
   id: string
   importedAt: number
-  /** true for the bundled example quizzes */
-  sample?: boolean
   quiz: Quiz
 }
 

@@ -90,7 +90,7 @@ export default function Setup() {
       <div>
         <button
           onClick={() => navigate('/')}
-          className="mb-3 inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-muted hover:text-fg"
+          className="-ml-2 mb-2 inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted hover:bg-surface-2 hover:text-fg"
         >
           <ArrowLeft size={16} /> {t('common.back')}
         </button>
@@ -240,7 +240,7 @@ export default function Setup() {
           <div className="mt-4 space-y-3">
             <p className="text-sm text-muted">{t('setup.perLevelHint')}</p>
             {DIFFICULTIES.map((d) => (
-              <div key={d} className="flex items-center justify-between gap-3 rounded-xl bg-surface-2 px-3 py-2">
+              <div key={d} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl bg-surface-2 px-3 py-2">
                 <span className="flex items-center gap-2">
                   <DifficultyBadge level={d} />
                   <span className="text-sm text-subtle">{t('setup.available', { n: counts[d] })}</span>
@@ -315,7 +315,7 @@ function TimeRow({
       <NumberField label={t('setup.minutesLabel')} value={minutes} min={1} max={600} onChange={setMinutes} />
       <span className="text-sm text-muted">{t('setup.minutesLabel')}</span>
       <div className="flex flex-wrap gap-1.5">
-        {[5, 15, 30, 45, 60, 90].map((m) => (
+        {[15, 30, 45, 60, 90].map((m) => (
           <Button key={m} size="sm" variant={minutes === m ? 'soft' : 'ghost'} onClick={() => setMinutes(m)}>
             {m}′
           </Button>

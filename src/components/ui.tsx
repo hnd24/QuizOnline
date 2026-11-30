@@ -141,13 +141,13 @@ export function Switch({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={clsx(
-          'relative mt-0.5 h-7 w-12 shrink-0 rounded-full border transition-colors',
+          'relative h-8 w-[3.25rem] shrink-0 rounded-full border transition-colors',
           checked ? 'border-primary bg-primary' : 'border-border-strong bg-surface-3',
         )}
       >
         <span
           className={clsx(
-            'absolute top-0.5 left-0.5 h-[22px] w-[22px] rounded-full shadow transition-transform',
+            'absolute top-[3px] left-[3px] h-6 w-6 rounded-full shadow transition-transform',
             checked ? 'translate-x-5 bg-primary-fg' : 'bg-surface',
           )}
         />
@@ -213,7 +213,7 @@ export function NumberField({
       <button
         type="button"
         aria-label="−"
-        className="w-11 text-lg text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-40"
+        className="w-11 shrink-0 text-lg text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-40"
         disabled={value <= min}
         onClick={() => onChange(clamp(value - 1))}
       >
@@ -223,7 +223,7 @@ export function NumberField({
         type="number"
         inputMode="numeric"
         aria-label={label}
-        className="w-16 border-x border-border bg-transparent text-center font-semibold tabular-nums outline-none focus:bg-surface-2"
+        className="w-14 min-w-0 border-x border-border bg-transparent text-center font-semibold tabular-nums outline-none focus:bg-surface-2"
         value={Number.isFinite(value) ? value : ''}
         min={min}
         max={max}
@@ -235,7 +235,7 @@ export function NumberField({
       <button
         type="button"
         aria-label="+"
-        className="w-11 text-lg text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-40"
+        className="w-11 shrink-0 text-lg text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-40"
         disabled={max !== undefined && value >= max}
         onClick={() => onChange(clamp(value + 1))}
       >

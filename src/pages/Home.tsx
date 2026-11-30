@@ -1,13 +1,16 @@
-import { ArrowRight, BookOpenText, Bot, Clock, Download, FileJson, Play, PlayCircle, Sparkles, Trash2 } from 'lucide-react'
+import clsx from 'clsx'
+import { ChevronRight, Download, Play, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import ImportPanel from '../components/ImportPanel'
-import { Badge, Button, Card, ConfirmDialog, DifficultyBadge, SectionTitle } from '../components/ui'
+import { Button, ConfirmDialog } from '../components/ui'
 import { useI18n } from '../i18n'
-import { addSamples, downloadText, ensureSeeded, quizToJson, slugify } from '../lib/quizzes'
+import { downloadText, quizToJson, removeLegacySamples, slugify } from '../lib/quizzes'
 import { countByDifficulty, isAnswered } from '../lib/session'
 import { deleteAttempt, deleteQuiz, listAttempts, listQuizzes } from '../lib/storage'
-import { DIFFICULTIES, type Attempt, type StoredQuiz } from '../types'
+import { DIFFICULTIES, type Attempt, type Difficulty, type StoredQuiz } from '../types'
+
+const DOT: Record<Difficulty, string> = { easy: 'bg-easy', medium: 'bg-medium', hard: 'bg-hard' }
 
 export default function Home() {
   const { t } = useI18n()
@@ -24,182 +27,135 @@ export default function Home() {
   }, [])
 
   useEffect(() => {
-    ensureSeeded().then(reload)
+    removeLegacySamples().then(reload)
   }, [reload])
 
   const inProgress = attempts.filter((a) => a.status === 'in_progress')
-
-  const statsFor = (quizId: string) => {
+  const bestOf = (quizId: string) => {
     const done = attempts.filter((a) => a.quizId === quizId && a.result)
-    const best = done.reduce((m, a) => Math.max(m, a.result!.percent), 0)
-    return { count: done.length, best }
+    return done.length ? Math.max(...done.map((a) => a.result!.percent)) : null
   }
 
   return (
-    <div className="space-y-8">
-      {/* Hero */}
-      <section className="animate-fade-in">
-        <h1 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">{t('home.title')}</h1>
-        <p className="mt-2 max-w-2xl text-muted text-pretty">{t('home.subtitle')}</p>
-        <ol className="mt-5 grid gap-3 sm:grid-cols-3">
-          {[
-            { icon: FileJson, title: t('home.step1'), desc: t('home.step1Desc') },
-            { icon: Bot, title: t('home.step2'), desc: t('home.step2Desc') },
-            { icon: Play, title: t('home.step3'), desc: t('home.step3Desc') },
-          ].map((s, i) => (
-            <li key={i} className="flex items-start gap-3 rounded-2xl border border-border bg-surface p-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-                <s.icon size={20} />
-              </span>
-              <span className="min-w-0">
-                <span className="block font-semibold">
-                  <span className="text-primary">{i + 1}.</span> {s.title}
-                </span>
-                <span className="block text-sm text-muted">{s.desc}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-        <Link
-          to="/guide"
-          className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
-        >
-          <BookOpenText size={16} />
-          {t('home.openGuide')}
-          <ArrowRight size={16} />
-        </Link>
+    <div className="mx-auto max-w-2xl">
+      {/* Hero: one primary action */}
+      <section className="pt-2 text-center sm:pt-10">
+        <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight text-balance sm:text-4xl">{t('home.title')}</h1>
+        <p className="mx-auto mt-3 max-w-md text-muted text-pretty">{t('home.subtitle')}</p>
+        <div className="mt-7 sm:mt-9">
+          <ImportPanel
+            onImported={(added) => {
+              // one file uploaded -> go straight to its setup page
+              if (added.length === 1) navigate(`/quiz/${added[0].id}`)
+              else reload()
+            }}
+          />
+        </div>
       </section>
 
       {/* Unfinished attempts */}
       {inProgress.length > 0 && (
-        <section>
-          <SectionTitle icon={<PlayCircle size={20} />}>{t('home.resumeTitle')}</SectionTitle>
-          <div className="grid gap-3 md:grid-cols-2">
+        <section className="mt-12">
+          <h2 className="mb-3 text-sm font-semibold tracking-wide text-muted uppercase">{t('home.resumeTitle')}</h2>
+          <ul className="space-y-2">
             {inProgress.map((a) => {
               const answered = a.questions.filter((q) => isAnswered(a, q)).length
+              const pct = (answered / Math.max(1, a.questions.length)) * 100
               return (
-                <Card key={a.id} className="flex flex-col gap-3 border-primary/40 p-4 sm:flex-row sm:items-center">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{a.quizTitle}</p>
-                    <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
-                      <Badge>{t(`mode.${a.config.mode}`)}</Badge>
-                      {t('home.answeredOf', { a: answered, n: a.questions.length })}
-                    </p>
-                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-3">
-                      <div
-                        className="h-full rounded-full bg-primary"
-                        style={{ width: `${(answered / Math.max(1, a.questions.length)) * 100}%` }}
-                      />
+                <li key={a.id} className="rounded-2xl border border-primary/30 bg-surface p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">{a.quizTitle}</p>
+                      <p className="mt-0.5 text-sm text-muted">
+                        {t(`mode.${a.config.mode}`)} · {t('home.answeredOf', { a: answered, n: a.questions.length })}
+                      </p>
                     </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="ghost" onClick={() => setToDiscard(a)}>
-                      {t('home.discard')}
-                    </Button>
                     <Button size="sm" variant="primary" onClick={() => navigate(`/attempt/${a.id}`)}>
                       {t('home.resume')}
                     </Button>
                   </div>
-                </Card>
+                  <div className="mt-3 flex items-center gap-3">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-3">
+                      <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setToDiscard(a)}
+                      className="-my-2 -mr-2 h-9 rounded-lg px-2 text-xs font-medium text-subtle hover:bg-danger-soft hover:text-danger"
+                    >
+                      {t('home.discard')}
+                    </button>
+                  </div>
+                </li>
               )
             })}
-          </div>
+          </ul>
         </section>
       )}
 
-      {/* Import */}
-      <section>
-        <SectionTitle icon={<FileJson size={20} />}>{t('import.title')}</SectionTitle>
-        <ImportPanel onImported={reload} />
-      </section>
-
-      {/* Library */}
-      <section>
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <SectionTitle icon={<BookOpenText size={20} />}>
-            {t('home.library')}
-            {quizzes && quizzes.length > 0 && (
-              <span className="text-sm font-normal text-subtle">· {t('home.libraryCount', { n: quizzes.length })}</span>
-            )}
-          </SectionTitle>
-          {quizzes && !quizzes.some((q) => q.sample) && (
-            <Button size="sm" variant="ghost" onClick={() => addSamples().then(reload)} className="-mt-3">
-              <Sparkles size={16} />
-              {t('home.loadSamples')}
-            </Button>
-          )}
-        </div>
-
-        {quizzes === null ? (
-          <p className="text-muted">{t('common.loading')}</p>
-        ) : quizzes.length === 0 ? (
-          <Card className="p-8 text-center text-muted">{t('home.empty')}</Card>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Uploaded quizzes */}
+      {quizzes && quizzes.length > 0 && (
+        <section className="mt-12">
+          <h2 className="mb-3 text-sm font-semibold tracking-wide text-muted uppercase">
+            {t('home.myQuizzes')} <span className="font-normal text-subtle normal-case">· {quizzes.length}</span>
+          </h2>
+          <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
             {quizzes.map((s) => {
               const counts = countByDifficulty(s.quiz.questions)
-              const st = statsFor(s.id)
+              const best = bestOf(s.id)
               return (
-                <Card key={s.id} className="animate-fade-in flex flex-col p-5 transition-shadow hover:shadow-lg">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="line-clamp-2 text-lg leading-snug font-semibold">{s.quiz.title}</h3>
-                    {s.sample && <Badge className="bg-primary-soft text-primary-soft-fg">{t('home.sample')}</Badge>}
-                  </div>
-                  {s.quiz.subject && <p className="mt-0.5 text-sm text-subtle">{s.quiz.subject}</p>}
-                  {s.quiz.description && <p className="mt-2 line-clamp-2 text-sm text-muted">{s.quiz.description}</p>}
-
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {DIFFICULTIES.filter((d) => counts[d] > 0).map((d) => (
-                      <DifficultyBadge key={d} level={d} count={counts[d]} />
-                    ))}
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-                    <span className="font-medium text-fg">{t('common.questions', { n: s.quiz.questions.length })}</span>
-                    {s.quiz.timeLimitMinutes && (
-                      <span className="inline-flex items-center gap-1">
-                        <Clock size={14} />
-                        {t('common.minutes', { n: s.quiz.timeLimitMinutes })}
-                      </span>
-                    )}
-                    {st.count > 0 && (
-                      <span>
-                        {t('home.attempts', { n: st.count })} · {t('home.best', { p: st.best })}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="mt-auto flex items-center gap-2 pt-4">
-                    <Button variant="primary" className="flex-1" onClick={() => navigate(`/quiz/${s.id}`)}>
+                <li key={s.id} className="group flex items-center gap-1 pr-2 transition-colors hover:bg-surface-2 sm:gap-2 sm:pr-3">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/quiz/${s.id}`)}
+                    className="flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 text-left"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
                       <Play size={18} />
-                      {t('home.start')}
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={t('home.export')}
-                      title={t('home.export')}
-                      onClick={() => downloadText(`${slugify(s.quiz.title)}.json`, quizToJson(s.quiz))}
-                    >
-                      <Download size={18} />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={t('home.deleteQuiz')}
-                      title={t('home.deleteQuiz')}
-                      onClick={() => setToDelete(s)}
-                      className="hover:text-danger"
-                    >
-                      <Trash2 size={18} />
-                    </Button>
-                  </div>
-                </Card>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{s.quiz.title}</span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-sm text-muted">
+                        <span>{t('common.questions', { n: s.quiz.questions.length })}</span>
+                        {s.quiz.timeLimitMinutes && <span>· {t('common.minutes', { n: s.quiz.timeLimitMinutes })}</span>}
+                        <span className="inline-flex items-center gap-2" aria-hidden>
+                          {DIFFICULTIES.filter((d) => counts[d] > 0).map((d) => (
+                            <span key={d} className="inline-flex items-center gap-1 text-xs" title={t(`difficulty.${d}`)}>
+                              <span className={clsx('h-2 w-2 rounded-full', DOT[d])} />
+                              {counts[d]}
+                            </span>
+                          ))}
+                        </span>
+                        {best !== null && <span className="text-xs font-medium text-primary">{t('home.best', { p: best })}</span>}
+                      </span>
+                    </span>
+                    <ChevronRight size={18} className="hidden shrink-0 text-subtle sm:block" />
+                  </button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label={t('home.export')}
+                    title={t('home.export')}
+                    onClick={() => downloadText(`${slugify(s.quiz.title)}.json`, quizToJson(s.quiz))}
+                  >
+                    <Download size={18} />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label={t('home.deleteQuiz')}
+                    title={t('home.deleteQuiz')}
+                    onClick={() => setToDelete(s)}
+                    className="hover:text-danger"
+                  >
+                    <Trash2 size={18} />
+                  </Button>
+                </li>
               )
             })}
-          </div>
-        )}
-      </section>
+          </ul>
+        </section>
+      )}
 
       <ConfirmDialog
         open={!!toDelete}

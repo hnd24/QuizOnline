@@ -1,30 +1,19 @@
 import type { Quiz, StoredQuiz } from '../types'
-import { parseQuiz } from './parseQuiz'
 import { uid } from './session'
-import { listQuizzes, prefs, saveQuiz } from './storage'
-import demoVi from '../samples/demo-vi.json'
-import demoEn from '../samples/demo-en.json'
+import { deleteQuiz, prefs, saveQuiz } from './storage'
 import template from '../samples/quiz-template.json'
 
 export const TEMPLATE_JSON = JSON.stringify(template, null, 2)
 
-const SAMPLES: { id: string; data: unknown }[] = [
-  { id: 'sample-vi', data: demoVi },
-  { id: 'sample-en', data: demoEn },
-]
-
-export async function addSamples(): Promise<void> {
-  for (const s of SAMPLES) {
-    const r = parseQuiz(s.data)
-    if (r.quiz) await saveQuiz({ id: s.id, importedAt: Date.now(), sample: true, quiz: r.quiz })
-  }
+export function downloadTemplate() {
+  downloadText('quiz-template.json', TEMPLATE_JSON)
 }
 
-/** Seeds the sample quizzes once, on the very first visit. */
-export async function ensureSeeded(): Promise<void> {
-  if (prefs.get('seeded')) return
-  prefs.set('seeded', '1')
-  if ((await listQuizzes()).length === 0) await addSamples()
+/** Earlier versions auto-added two sample quizzes; remove them once. */
+export async function removeLegacySamples(): Promise<void> {
+  if (prefs.get('samplesRemoved')) return
+  await Promise.all(['sample-vi', 'sample-en'].map((id) => deleteQuiz(id)))
+  prefs.set('samplesRemoved', '1')
 }
 
 export async function addQuiz(quiz: Quiz): Promise<StoredQuiz> {

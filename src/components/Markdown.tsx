@@ -13,6 +13,26 @@ type PluggableList = NonNullable<Options['remarkPlugins']>
 const MATH_RE = /\$[^$\n]+\$|\$\$[\s\S]+?\$\$/
 const CODE_RE = /```|~~~/
 
+/**
+ * Normalizes the math syntaxes AIs commonly produce (outside code):
+ * - `\[ … \]` and a `$$ … $$` alone on its line  -> centered display block
+ * - `\( … \)`                                    -> inline `$ … $`
+ * - `$$ … $$` inside a sentence                   -> inline but \displaystyle (full-size)
+ */
+export function normalizeMath(src: string): string {
+  return src
+    .split(/(```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]*`)/)
+    .map((part, i) => {
+      if (i % 2 === 1) return part // code: leave untouched
+      return part
+        .replace(/\\\[([\s\S]+?)\\\]/g, (_, m: string) => `\n$$\n${m.trim()}\n$$\n`)
+        .replace(/\\\(([\s\S]+?)\\\)/g, (_, m: string) => `$${m.trim()}$`)
+        .replace(/^[ \t]*\$\$([^\n]+?)\$\$[ \t]*$/gm, (_, m: string) => `$$\n${m.trim()}\n$$`)
+        .replace(/\$\$([^\n$]+?)\$\$/g, (_, m: string) => `$\\displaystyle ${m.trim()}$`)
+    })
+    .join('')
+}
+
 type Plugins = { remark: PluggableList; rehype: PluggableList }
 let mathPlugins: Plugins | null = null
 let codePlugins: Plugins | null = null
@@ -57,8 +77,9 @@ export const Markdown = memo(function Markdown({
   inline?: boolean
   className?: string
 }) {
-  const needsMath = MATH_RE.test(children)
-  const needsCode = CODE_RE.test(children)
+  const text = normalizeMath(children)
+  const needsMath = MATH_RE.test(text)
+  const needsCode = CODE_RE.test(text)
   const ready = (!needsMath || !!mathPlugins) && (!needsCode || !!codePlugins)
   const [, rerender] = useState(0)
 
@@ -81,7 +102,7 @@ export const Markdown = memo(function Markdown({
     // keep the layout while plugins load, but don't flash raw LaTeX
     <div className={clsx('md', inline && 'md-inline', !ready && 'invisible', className)}>
       <ReactMarkdown remarkPlugins={remark} rehypePlugins={rehype} components={components}>
-        {children}
+        {text}
       </ReactMarkdown>
     </div>
   )

@@ -2,13 +2,28 @@ import { describe, expect, it } from 'vitest'
 import { parseQuiz, parseQuizText } from '../parseQuiz'
 import { computeResult, createAttempt, defaultConfig, isCorrect, plannedCount, selectQuestions } from '../session'
 import template from '../../samples/quiz-template.json'
-import demoVi from '../../samples/demo-vi.json'
-import demoEn from '../../samples/demo-en.json'
+
+const mk = (i: number, difficulty: string, type: string) =>
+  type === 'true_false'
+    ? { id: `t${i}`, type, difficulty, question: `Q${i}`, answer: i % 2 === 0, explanation: 'e' }
+    : {
+        id: `t${i}`,
+        type,
+        difficulty,
+        question: `Q${i}`,
+        options: ['A', 'B', 'C', 'D'].map((id) => ({ id, text: `opt ${id}` })),
+        answer: type === 'multiple' ? ['A', 'C'] : 'B',
+        explanation: 'e',
+      }
+// 5 easy, 6 medium, 4 hard — mixed types
+const LEVELS = [...Array(5).fill('easy'), ...Array(6).fill('medium'), ...Array(4).fill('hard')]
+const TYPES = ['single', 'true_false', 'multiple']
+const fixture = { title: 'Fixture', timeLimitMinutes: 15, questions: LEVELS.map((d, i) => mk(i + 1, d, TYPES[i % 3])) }
 import type { SessionConfig } from '../../types'
 
 describe('parseQuiz', () => {
   it('accepts the template and bundled samples without errors or warnings', () => {
-    for (const d of [template, demoVi, demoEn]) {
+    for (const d of [template, fixture]) {
       const r = parseQuiz(d)
       expect(r.errors).toEqual([])
       expect(r.warnings).toEqual([])
@@ -32,6 +47,13 @@ describe('parseQuiz', () => {
       { id: 'A', text: 'a' },
       { id: 'B', text: 'b' },
     ])
+  })
+
+  it('does not mistake code blocks inside questions for a fence', () => {
+    const quiz = { title: 'T', questions: [{ question: 'Code:\n\n```js\nlet a = 1\n```', options: ['a', 'b'], answer: 'A', difficulty: 'easy' }] }
+    const raw = JSON.stringify(quiz)
+    expect(parseQuizText(raw).errors).toEqual([])
+    expect(parseQuizText('Sure!\n```json\n' + raw + '\n```').quiz!.questions[0].question).toContain('```js')
   })
 
   it('is lenient with aliases and reports warnings', () => {
@@ -66,7 +88,7 @@ describe('parseQuiz', () => {
 })
 
 describe('session', () => {
-  const quiz = parseQuiz(demoVi).quiz!
+  const quiz = parseQuiz(fixture).quiz!
   const base = defaultConfig(quiz)
 
   it('selects N random questions from chosen levels', () => {

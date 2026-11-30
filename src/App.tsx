@@ -4,7 +4,6 @@ import Layout from './components/Layout'
 import { ToastProvider } from './components/Toast'
 import { Button, Card } from './components/ui'
 import { I18nProvider, useI18n } from './i18n'
-import Guide from './pages/Guide'
 import History from './pages/History'
 import Home from './pages/Home'
 import Result from './pages/Result'
@@ -47,7 +46,6 @@ export default function App() {
                 <Route path="/quiz/:quizId" element={<Setup />} />
                 <Route path="/attempt/:attemptId/result" element={<Result />} />
                 <Route path="/history" element={<History />} />
-                <Route path="/guide" element={<Guide />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Routes>

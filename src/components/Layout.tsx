@@ -1,6 +1,6 @@
 import clsx from 'clsx'
-import { BookOpenText, History, Library, Monitor, Moon, Sun } from 'lucide-react'
-import { NavLink, Outlet, Link, useLocation } from 'react-router-dom'
+import { History, Monitor, Moon, Sun } from 'lucide-react'
+import { NavLink, Outlet, Link } from 'react-router-dom'
 import { useI18n } from '../i18n'
 import { useTheme, type ThemePref } from '../theme/ThemeProvider'
 
@@ -57,13 +57,6 @@ export function HeaderControls() {
 
 export default function Layout() {
   const { t } = useI18n()
-  // the quiz setup page has its own sticky action bar on phones
-  const hideTabBar = useLocation().pathname.startsWith('/quiz/')
-  const links = [
-    { to: '/', label: t('nav.library'), icon: Library, end: true },
-    { to: '/history', label: t('nav.history'), icon: History },
-    { to: '/guide', label: t('nav.guide'), icon: BookOpenText },
-  ]
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -74,67 +67,33 @@ export default function Layout() {
         {t('nav.skip')}
       </a>
       <header className="sticky top-0 z-40 border-b border-border bg-bg/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6">
-          <Link to="/" className="mr-auto flex items-center gap-2.5 rounded-lg font-bold tracking-tight">
-            <Logo className="h-8 w-8" />
-            <span className="hidden text-lg min-[400px]:inline">{t('app.name')}</span>
+        <div className="mx-auto flex h-14 max-w-5xl items-center gap-1 px-3 sm:h-16 sm:px-6">
+          <Link to="/" className="mr-auto flex min-w-0 items-center gap-2.5 rounded-lg font-bold tracking-tight" aria-label={t('app.name')}>
+            <Logo className="h-8 w-8 shrink-0" />
+            <span className="hidden truncate text-lg min-[360px]:inline">{t('app.name')}</span>
           </Link>
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-            {links.map((l) => (
-              <NavLink
-                key={l.to}
-                to={l.to}
-                end={l.end}
-                className={({ isActive }) =>
-                  clsx(
-                    'flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-medium transition-colors',
-                    isActive ? 'bg-primary-soft text-primary-soft-fg' : 'text-muted hover:bg-surface-2 hover:text-fg',
-                  )
-                }
-              >
-                <l.icon size={18} />
-                {l.label}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="mx-1 hidden h-6 w-px bg-border md:block" />
+          <NavLink
+            to="/history"
+            className={({ isActive }) =>
+              clsx(
+                'flex h-10 items-center gap-2 rounded-xl px-2.5 text-sm font-medium transition-colors sm:px-3',
+                isActive ? 'bg-primary-soft text-primary-soft-fg' : 'text-muted hover:bg-surface-2 hover:text-fg',
+              )
+            }
+            aria-label={t('nav.history')}
+            title={t('nav.history')}
+          >
+            <History size={19} />
+            <span className="hidden sm:inline">{t('nav.history')}</span>
+          </NavLink>
+          <div className="mx-0.5 h-6 w-px bg-border sm:mx-1" />
           <HeaderControls />
         </div>
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-12">
+      <main id="main" className="pb-safe mx-auto w-full max-w-5xl flex-1 px-4 pt-6 sm:px-6 sm:pb-12">
         <Outlet />
       </main>
-
-      {/* Bottom tab bar on phones & small tablets */}
-      <nav
-        aria-label="Main"
-        hidden={hideTabBar}
-        className="pb-safe fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-border bg-surface/95 pt-1.5 backdrop-blur-md md:hidden"
-      >
-        {links.map((l) => (
-          <NavLink
-            key={l.to}
-            to={l.to}
-            end={l.end}
-            className={({ isActive }) =>
-              clsx(
-                'mx-2 flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-xs font-medium',
-                isActive ? 'text-primary' : 'text-muted',
-              )
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <span className={clsx('rounded-full px-4 py-1 transition-colors', isActive && 'bg-primary-soft')}>
-                  <l.icon size={20} />
-                </span>
-                {l.label}
-              </>
-            )}
-          </NavLink>
-        ))}
-      </nav>
     </div>
   )
 }

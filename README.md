@@ -12,15 +12,15 @@ Website luyện thi trắc nghiệm online từ đề JSON do AI tạo — chạ
 - **Chọn câu hỏi**: ngẫu nhiên N câu từ các mức độ đã chọn, hoặc chọn số câu theo từng mức (Cơ bản / Trung bình / Khó); trộn câu hỏi và đáp án.
 - **3 loại câu**: 1 đáp án, nhiều đáp án (phải chọn đủ và đúng hết), Đúng/Sai.
 - **Xem lại bài**: điểm, thống kê theo mức độ, lọc câu đúng/sai/bỏ trống/đánh dấu, giải thích từng câu, làm lại câu sai.
-- **Nội dung phong phú**: Markdown, bảng, khối code có tô màu, công thức toán (KaTeX), hình ảnh.
-- **Lưu trữ cục bộ** (IndexedDB): thư viện đề, lịch sử làm bài, tự lưu bài đang làm dở.
+- **Nội dung phong phú**: Markdown, bảng, khối code có tô màu, công thức toán (KaTeX, hỗ trợ `$…$`, `$$…$$`, `\(…\)`, `\[…\]`), hình ảnh. KaTeX/highlight.js chỉ tải khi đề cần.
+- **Lưu trữ cục bộ** (IndexedDB): đề đã tải lên, lịch sử làm bài, tự lưu bài đang làm dở.
 - Giao diện **Sáng/Tối**, song ngữ **Việt/Anh**, responsive cho điện thoại, tablet, desktop. Phím tắt khi làm bài.
 
 ## Tạo đề bằng AI
 
-1. Mở trang **Hướng dẫn** trên website → tải [`quiz-template.json`](public/quiz-template.json) và sao chép prompt đã điền sẵn.
-2. Gửi prompt (kèm file mẫu nếu muốn) cho ChatGPT / Claude / Gemini…
-3. Lưu kết quả thành file `.json` rồi tải lên ở trang **Thư viện đề** (hoặc dán trực tiếp JSON).
+1. Trên trang chủ bấm **Tải file mẫu** để lấy [`quiz-template.json`](public/quiz-template.json). File có sẵn mục `_instructions` mô tả đầy đủ quy định cho AI.
+2. Gửi file mẫu cho ChatGPT / Claude / Gemini… kèm chủ đề, số câu, tỉ lệ mức độ mong muốn.
+3. Lưu kết quả thành file `.json` rồi tải lên ở trang chủ (hoặc bấm **Dán JSON**).
 
 Cấu trúc rút gọn:
 

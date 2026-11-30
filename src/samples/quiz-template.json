@@ -1,4 +1,19 @@
 {
+  "_instructions": [
+    "This file is the template for a QuizOnline quiz. Generate a NEW quiz in exactly this JSON structure and return ONLY the JSON (no text before or after).",
+    "Replace the example values with real content about the topic the user asks for. Write all content in the language the user asks for and set \"language\" accordingly (\"vi\" or \"en\").",
+    "Top level: \"title\" (required), \"description\", \"subject\", \"language\", \"timeLimitMinutes\" (default exam time), \"questions\" (required, non-empty array).",
+    "Each question: \"id\" unique (\"q1\", \"q2\", …), \"type\", \"difficulty\", \"question\", \"options\", \"answer\", \"explanation\"; optional \"image\" (image URL) and \"tags\".",
+    "\"type\" is one of: \"single\" (exactly one correct option), \"multiple\" (two or more correct options), \"true_false\".",
+    "\"difficulty\" is one of: \"easy\" (basic), \"medium\", \"hard\". Use the mix the user asks for; otherwise about 30% easy, 50% medium, 20% hard.",
+    "\"options\": 4 items [{\"id\": \"A\", \"text\": \"…\"}, … \"D\"] for single and multiple. Omit \"options\" for true_false.",
+    "\"answer\": single → \"B\"; multiple → [\"A\", \"C\"]; true_false → true or false (JSON boolean). Every answer id must exist in \"options\". Spread correct answers randomly over A–D.",
+    "\"explanation\": briefly explain why the answer is correct (and why the other options are wrong when useful).",
+    "Text fields support Markdown: **bold**, lists, tables, `inline code`, ```lang code blocks```, LaTeX math with $...$ (inline) or $$...$$ (on its own line).",
+    "JSON escaping: write a backslash as \\\\ (e.g. \"$\\\\frac{1}{2}$\"), a line break as \\n, and a double quote inside text as \\\".",
+    "Questions must be accurate, unambiguous and not duplicated. Hard questions should require reasoning, not just recall.",
+    "The \"_instructions\" field is for you (the AI) only; you may omit it in your output."
+  ],
   "title": "Tên đề thi / Quiz title",
   "description": "Mô tả ngắn về đề / Short description",
   "subject": "Môn học / Subject",

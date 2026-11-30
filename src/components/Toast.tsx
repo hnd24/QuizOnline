@@ -33,7 +33,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={i.id}
             className={clsx(
-              'animate-fade-in pointer-events-auto flex max-w-md items-start gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg',
+              'animate-fade-in pointer-events-auto flex w-full max-w-md items-start gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg',
               i.kind === 'success' && 'border-success-border bg-success-soft text-success',
               i.kind === 'info' && 'border-border bg-surface text-fg',
               i.kind === 'warning' && 'border-warning-border bg-warning-soft text-warning',
@@ -46,7 +46,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             ) : (
               <Info size={18} className="mt-px shrink-0" />
             )}
-            <span>{i.message}</span>
+            <span className="line-clamp-2">{i.message}</span>
           </div>
         ))}
       </div>
