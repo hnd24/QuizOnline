@@ -4,7 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { HeaderControls } from '../components/Layout'
 import Navigator from '../components/Navigator'
+import { PageLoader } from '../components/Loader'
+import { preloadContent } from '../components/Markdown'
 import { Explanation, QuestionCard } from '../components/QuestionCard'
+import StartCountdown from '../components/StartCountdown'
 import { useToast } from '../components/Toast'
 import { Badge, Button, Card, Modal } from '../components/ui'
 import { useI18n } from '../i18n'
@@ -23,12 +26,28 @@ export default function Take() {
   const [navOpen, setNavOpen] = useState(false)
   const finishing = useRef(false)
   const topRef = useRef<HTMLDivElement>(null)
+  /** countdown / loading gate in front of the attempt */
+  const [gate, setGate] = useState(true)
+  const [preloaded, setPreloaded] = useState(false)
+  const [progress, setProgress] = useState({ done: 0, total: 0 })
 
   useEffect(() => {
+    let alive = true
     getAttempt(attemptId).then((a) => {
-      if (a?.status === 'finished') navigate(`/attempt/${a.id}/result`, { replace: true })
-      else setAttempt(a ?? null)
+      if (!alive) return
+      if (a?.status === 'finished') return navigate(`/attempt/${a.id}/result`, { replace: true })
+      setAttempt(a ?? null)
+      if (!a) return
+      // preload math/code/fonts/images for every question while the countdown runs
+      const texts = a.questions.flatMap((q) => [q.question, q.explanation ?? '', ...q.options.map((o) => o.text)])
+      const images = a.questions.flatMap((q) => (q.image ? [q.image] : []))
+      preloadContent(texts, images, (done, total) => alive && setProgress({ done, total })).then(
+        () => alive && setPreloaded(true),
+      )
     })
+    return () => {
+      alive = false
+    }
   }, [attemptId, navigate])
 
   /** update + persist */
@@ -59,10 +78,27 @@ export default function Take() {
     return () => clearInterval(id)
   }, [])
 
-  const remainingMs = attempt?.deadline ? attempt.deadline - now : null
+  const notStarted = attempt?.started === false
+  const remainingMs = attempt?.deadline && !notStarted ? attempt.deadline - now : null
   useEffect(() => {
     if (remainingMs !== null && remainingMs <= 0) finish(true)
   }, [remainingMs, finish])
+
+  /** countdown finished: the clock starts now */
+  const begin = useCallback(() => {
+    commit((a) => {
+      if (a.started !== false) return a
+      const startedAt = Date.now()
+      return {
+        ...a,
+        started: true,
+        startedAt,
+        deadline: a.config.timeLimitSec ? startedAt + a.config.timeLimitSec * 1000 : null,
+      }
+    })
+    setNow(Date.now())
+    setGate(false)
+  }, [commit])
 
   const index = attempt?.currentIndex ?? 0
   const q = attempt?.questions[index]
@@ -115,7 +151,7 @@ export default function Take() {
   // keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!attempt || !q || confirmOpen || navOpen) return
+      if (!attempt || !q || gate || confirmOpen || navOpen) return
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const tag = (e.target as HTMLElement)?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA') return
@@ -139,9 +175,9 @@ export default function Take() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [attempt, q, index, confirmOpen, navOpen, instant, revealed, goTo, toggleFlag, check, select])
+  }, [attempt, q, index, gate, confirmOpen, navOpen, instant, revealed, goTo, toggleFlag, check, select])
 
-  if (attempt === undefined) return <p className="p-6 text-muted">{t('common.loading')}</p>
+  if (attempt === undefined) return <PageLoader label={t('common.loading')} />
   if (attempt === null || !q)
     return (
       <div className="mx-auto max-w-md p-6">
@@ -158,7 +194,7 @@ export default function Take() {
   const answeredCount = attempt.questions.filter((x) => isAnswered(attempt, x)).length
   const flaggedCount = attempt.questions.filter((x) => attempt.flagged[x.id]).length
   const isLast = index === total - 1
-  const elapsedSec = (now - attempt.startedAt) / 1000
+  const elapsedSec = notStarted ? 0 : (now - attempt.startedAt) / 1000
   const remainingSec = remainingMs !== null ? Math.max(0, remainingMs / 1000) : null
   const lowTime =
     remainingSec !== null && attempt.config.timeLimitSec ? remainingSec <= Math.max(60, attempt.config.timeLimitSec * 0.1) : false
@@ -167,6 +203,20 @@ export default function Take() {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      {gate && (
+        <StartCountdown
+          title={attempt.quizTitle}
+          subtitle={[
+            t(`mode.${attempt.config.mode}`),
+            t('common.questions', { n: total }),
+            attempt.config.timeLimitSec ? t('common.minutes', { n: Math.round(attempt.config.timeLimitSec / 60) }) : t('common.untimed'),
+          ].join(' · ')}
+          countdown={notStarted}
+          ready={preloaded}
+          progress={progress}
+          onDone={begin}
+        />
+      )}
       {/* Top bar */}
       <header className="sticky top-0 z-40 border-b border-border bg-bg/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:h-16 sm:px-6">

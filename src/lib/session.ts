@@ -85,6 +85,7 @@ export function createAttempt(quizId: string, quiz: Quiz, cfg: SessionConfig, qu
     revealed: {},
     flagged: {},
     currentIndex: 0,
+    started: false,
     startedAt: now,
     deadline: cfg.timeLimitSec ? now + cfg.timeLimitSec * 1000 : null,
     status: 'in_progress',

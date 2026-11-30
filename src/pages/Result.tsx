@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Explanation, QuestionCard, useAnswerLabel } from '../components/QuestionCard'
 import { Badge, Button, Card, SectionTitle } from '../components/ui'
+import { PageLoader } from '../components/Loader'
 import { useI18n } from '../i18n'
 import { createAttempt, formatDuration, questionStatus, selectQuestions, shuffle, type QuestionStatus } from '../lib/session'
 import { getAttempt, getQuiz, saveAttempt } from '../lib/storage'
@@ -41,7 +42,7 @@ export default function Result() {
     [attempt],
   )
 
-  if (attempt === undefined) return <p className="text-muted">{t('common.loading')}</p>
+  if (attempt === undefined) return <PageLoader label={t('common.loading')} />
   if (attempt === null || !attempt.result)
     return (
       <Card className="p-8 text-center">

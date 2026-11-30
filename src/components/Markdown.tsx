@@ -58,6 +58,48 @@ function loadCode() {
   return codeLoading
 }
 
+const KATEX_FONTS = ['KaTeX_Main', 'KaTeX_Math', 'KaTeX_Size1', 'KaTeX_Size2', 'KaTeX_AMS']
+
+/**
+ * Preloads everything a set of question texts needs to render instantly:
+ * the KaTeX / highlight.js chunks, KaTeX fonts and images.
+ * Resolves when done or after `timeoutMs` (never blocks forever).
+ */
+export async function preloadContent(
+  texts: string[],
+  images: string[],
+  onProgress?: (done: number, total: number) => void,
+  timeoutMs = 8000,
+): Promise<void> {
+  const all = texts.map(normalizeMath)
+  const tasks: Promise<unknown>[] = []
+  if (all.some((t) => MATH_RE.test(t)))
+    tasks.push(
+      loadMath().then(() =>
+        typeof document !== 'undefined' && document.fonts
+          ? Promise.allSettled(KATEX_FONTS.map((f) => document.fonts.load(`1em ${f}`)))
+          : undefined,
+      ),
+    )
+  if (all.some((t) => CODE_RE.test(t))) tasks.push(loadCode())
+  const mdImages = all.flatMap((t) => [...t.matchAll(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/g)].map((m) => m[1]))
+  for (const src of new Set([...images, ...mdImages])) {
+    tasks.push(
+      new Promise<void>((resolve) => {
+        const img = new Image()
+        img.referrerPolicy = 'no-referrer'
+        img.onload = img.onerror = () => resolve()
+        img.src = src
+      }),
+    )
+  }
+  let done = 0
+  const total = tasks.length
+  onProgress?.(0, total)
+  const tracked = tasks.map((p) => p.catch(() => undefined).then(() => onProgress?.(++done, total)))
+  await Promise.race([Promise.all(tracked), new Promise((r) => setTimeout(r, timeoutMs))])
+}
+
 const components: Components = {
   a: ({ node: _node, ...props }) => <a {...props} target="_blank" rel="noopener noreferrer" />,
   img: ({ node: _node, ...props }) => <img {...props} loading="lazy" referrerPolicy="no-referrer" />,

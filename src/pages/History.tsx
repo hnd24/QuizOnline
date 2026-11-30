@@ -3,6 +3,7 @@ import { Clock, History as HistoryIcon, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Badge, Button, Card, ConfirmDialog } from '../components/ui'
+import { PageLoader } from '../components/Loader'
 import { useI18n } from '../i18n'
 import { formatDuration, isAnswered } from '../lib/session'
 import { clearAttempts, deleteAttempt, listAttempts } from '../lib/storage'
@@ -39,7 +40,7 @@ export default function History() {
       </div>
 
       {items === null ? (
-        <p className="text-muted">{t('common.loading')}</p>
+        <PageLoader label={t('common.loading')} />
       ) : items.length === 0 ? (
         <Card className="p-8 text-center text-muted">{t('history.empty')}</Card>
       ) : (

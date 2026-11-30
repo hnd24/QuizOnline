@@ -44,6 +44,18 @@ const en: Dict = {
     true: 'True',
     false: 'False',
   },
+  countdown: {
+    getReady: 'Get ready',
+    resume: 'Reopening your attempt',
+    go: 'Go!',
+    loading: 'Loading questions, formulas and images…',
+    ready: 'All loaded — ready!',
+    skip: 'Skip countdown',
+    tip1: 'Take a deep breath 🌬️',
+    tip2: 'Read each question carefully 👀',
+    tip3: 'Stuck? Flag it and come back later 🚩',
+    tip4: 'Good luck! 🍀',
+  },
   mode: {
     exam: 'Exam',
     practice: 'Practice',

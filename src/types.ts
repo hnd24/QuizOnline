@@ -74,6 +74,8 @@ export interface Attempt {
   revealed: Record<string, boolean>
   flagged: Record<string, boolean>
   currentIndex: number
+  /** false until the 3-2-1 countdown finishes (undefined on older attempts = started) */
+  started?: boolean
   startedAt: number
   /** epoch ms when the timer runs out; null if untimed */
   deadline: number | null

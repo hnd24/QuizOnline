@@ -3,6 +3,7 @@ import { ArrowLeft, Check, Clock, GraduationCap, ListChecks, Play, Settings2, Ti
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Card, DifficultyBadge, NumberField, Segmented, Switch } from '../components/ui'
+import { PageLoader } from '../components/Loader'
 import { useI18n } from '../i18n'
 import { countByDifficulty, createAttempt, defaultConfig, formatDuration, plannedCount } from '../lib/session'
 import { getQuiz, prefs, saveAttempt } from '../lib/storage'
@@ -45,7 +46,7 @@ export default function Setup() {
 
   const counts = useMemo(() => (stored ? countByDifficulty(stored.quiz.questions) : null), [stored])
 
-  if (stored === undefined) return <p className="text-muted">{t('common.loading')}</p>
+  if (stored === undefined) return <PageLoader label={t('common.loading')} />
   if (stored === null || !cfg || !counts)
     return (
       <Card className="p-8 text-center">

@@ -42,6 +42,18 @@ const vi = {
     true: 'Đúng',
     false: 'Sai',
   },
+  countdown: {
+    getReady: 'Chuẩn bị',
+    resume: 'Đang mở lại bài làm',
+    go: 'Bắt đầu!',
+    loading: 'Đang tải câu hỏi, công thức và hình ảnh…',
+    ready: 'Đã tải xong — sẵn sàng!',
+    skip: 'Bỏ qua đếm ngược',
+    tip1: 'Hít một hơi thật sâu nào 🌬️',
+    tip2: 'Đọc kỹ đề trước khi chọn đáp án 👀',
+    tip3: 'Câu khó? Đánh dấu lại rồi quay lại sau 🚩',
+    tip4: 'Chúc bạn làm bài thật tốt! 🍀',
+  },
   mode: {
     exam: 'Thi',
     practice: 'Luyện tập',

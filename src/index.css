@@ -355,3 +355,144 @@
 .pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
+
+/* ---------- Countdown & fun loaders ---------- */
+/* playful overshoot (used sparingly: number pop + "Go!") */
+@keyframes count-pop {
+  0% {
+    transform: scale(0.2) rotate(-14deg);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.18) rotate(4deg);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(0.94) rotate(-1deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+@keyframes ring-drain {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: var(--ring-len);
+  }
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes orbit-counter {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -6px;
+  }
+}
+@keyframes blob-drift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(8%, -6%) scale(1.12);
+  }
+  66% {
+    transform: translate(-6%, 7%) scale(0.92);
+  }
+}
+@keyframes confetti {
+  0% {
+    transform: translate(0, 0) rotate(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes go-wiggle {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1.15) rotate(-4deg);
+    opacity: 1;
+  }
+  60% {
+    transform: scale(1) rotate(4deg);
+  }
+  75% {
+    transform: rotate(-2deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+@keyframes bubble-bounce {
+  0%,
+  70%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  15% {
+    transform: translateY(2px) scale(1.12, 0.88);
+  }
+  35% {
+    transform: translateY(-16px) scale(0.94, 1.06);
+  }
+  55% {
+    transform: translateY(0) scale(1.06, 0.94);
+  }
+}
+@keyframes overlay-out {
+  to {
+    opacity: 0;
+    transform: scale(1.04);
+    visibility: hidden;
+  }
+}
+.animate-count-pop {
+  animation: count-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.animate-ring-drain {
+  animation: ring-drain 1s linear both;
+}
+.animate-orbit {
+  animation: orbit 9s linear infinite;
+}
+.animate-orbit-counter {
+  animation: orbit-counter 9s linear infinite;
+}
+.animate-bob {
+  animation: bob 2.4s ease-in-out infinite;
+}
+.animate-blob {
+  animation: blob-drift 14s ease-in-out infinite;
+}
+.animate-confetti {
+  animation: confetti 0.9s cubic-bezier(0.15, 0.7, 0.3, 1) both;
+}
+.animate-go {
+  animation: go-wiggle 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.animate-bubble {
+  animation: bubble-bounce 1.2s ease-in-out infinite;
+}
+.animate-overlay-out {
+  animation: overlay-out 0.35s ease-in forwards;
+}
